@@ -1,3 +1,3 @@
-import { startApplication } from "./js/composition.js?v=50";
+import { startApplication } from "./js/composition.js?v=51";
 
 startApplication();

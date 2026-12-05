@@ -1,4 +1,5 @@
 export const pt = {
+    backupTitle: "Backups", backupHelp: "Cópias coordenadas do mundo e do painel. Verifique a cópia antes de solicitar uma restauração offline.", backupVerify: "Verificar", backupVerified: "Verificada", backupFailed: "Falha na verificação", backupEmpty: "Ainda não há cópias de recuperação.", backupUnavailable: "Backups indisponíveis.",
     generalPlayerRules: "Regras gerais", playerSettingsTitle: "Configurações para todos os jogadores", playerSettingsHelp: "Limites e regras do servidor. Alterações instantâneas são identificadas pelo raio.",
     themeLabel: "Aparência", themeSystem: "Sistema", themeLight: "Claro", themeDark: "Escuro", themeHelp: "Preferência salva neste navegador.",
     language: "Idioma",

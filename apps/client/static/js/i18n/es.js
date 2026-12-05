@@ -1,7 +1,8 @@
-import { en } from "./en.js?v=8";
+import { en } from "./en.js?v=9";
 
 export const es = {
   ...en,
+  backupTitle: "Copias de seguridad", backupHelp: "Copias coordinadas del mundo y el panel. Verifique la copia antes de solicitar una restauración sin conexión.", backupVerify: "Verificar", backupVerified: "Verificada", backupFailed: "Error de verificación", backupEmpty: "Todavía no hay copias de recuperación.", backupUnavailable: "Copias no disponibles.",
   generalPlayerRules: "Reglas generales", playerSettingsTitle: "Configuración para todos los jugadores", playerSettingsHelp: "Límites y reglas del servidor. Los cambios instantáneos se identifican con un rayo.",
   themeLabel: "Apariencia", themeSystem: "Sistema", themeLight: "Claro", themeDark: "Oscuro", themeHelp: "Preferencia guardada en este navegador.",
   language: "Idioma", brandKicker: "CENTRAL DE CONTROL BEDROCK", refresh: "Actualizar", refreshAriaLabel: "Actualizar", profileAriaLabel: "Perfil", worldState: "ESTADO DEL MUNDO", quickActions: "Acciones rápidas",

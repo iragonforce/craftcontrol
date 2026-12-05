@@ -1,4 +1,5 @@
 export const en = {
+    backupTitle: "Backups", backupHelp: "Coordinated world and panel recovery sets. Verify a set before requesting an offline restore.", backupVerify: "Verify", backupVerified: "Verified", backupFailed: "Verification failed", backupEmpty: "No recovery sets yet.", backupUnavailable: "Backups are unavailable.",
     generalPlayerRules: "General rules", playerSettingsTitle: "Settings for every player", playerSettingsHelp: "Server-wide limits and rules. Instant changes are marked with a lightning bolt.",
     themeLabel: "Appearance", themeSystem: "System", themeLight: "Light", themeDark: "Dark", themeHelp: "Preference saved in this browser.",
     language: "Language",

@@ -1,4 +1,5 @@
 import { createTelemetryPackScreen } from "./telemetry-pack.js?v=3";
+import { createBackupScreen } from "./backups.js?v=1";
 import { createOperationFeature, isUnresponsiveOperation, nextOperationTransition } from "./operation.js?v=15";
 
 export function createServerFeature({ state, content, t, api, $, escapeHtml, uiIcon = () => "", formatDate, toast, getSettingsFeature }) {
@@ -405,6 +406,7 @@ async function initializeOperationProgress() {
           <button class="server-nav-item" type="button" data-sp-tab="__telemetry_pack__">${uiIcon("telemetry")}<span><small>${t("behaviorPackEyebrow")}</small><strong>${t("telemetryPack")}</strong></span><span class="server-nav-item-arrow">›</span></button>
           <button class="server-nav-item" type="button" data-sp-tab="analytics">${uiIcon("data")}<span><small>${t("analyticsKicker")}</small><strong>${t("analytics")}</strong></span><span class="server-nav-item-arrow">›</span></button>
           ${isOwner ? `<button class="server-nav-item" type="button" data-sp-tab="audit">${uiIcon("history")}<span><small>${t("historyLabel")}</small><strong>${t("audit")}</strong></span><span class="server-nav-item-arrow">›</span></button>` : ""}
+          ${isOwner ? `<button class="server-nav-item" type="button" data-sp-tab="__backups__">${uiIcon("history")}<span><small>${t("administration")}</small><strong>${t("backupTitle")}</strong></span><span class="server-nav-item-arrow">›</span></button>` : ""}
           ${isOwner ? `<button class="server-nav-item" type="button" data-sp-tab="exports">${uiIcon("export")}<span><small>${t("administration")}</small><strong>${t("exportTitle")}</strong></span><span class="server-nav-item-arrow">›</span></button>` : ""}
         </nav>
       </section>`;
@@ -435,5 +437,6 @@ async function initializeOperationProgress() {
   const renderTelemetryPack = createTelemetryPackScreen({
     content, t, api, $, escapeHtml, uiIcon, formatDate, toast, loadDiagnostics,
   });
-  return { renderServer, renderServerSettings, renderTelemetryPack, renderReleaseTags, loadFrontendVersion, initializeOperationProgress, loadDiagnostics, openOperationDrawer, refreshOperationPanel };
+  const renderBackups = createBackupScreen({ content, t, api, formatDate, toast });
+  return { renderServer, renderServerSettings, renderTelemetryPack, renderBackups, renderReleaseTags, loadFrontendVersion, initializeOperationProgress, loadDiagnostics, openOperationDrawer, refreshOperationPanel };
 }

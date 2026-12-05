@@ -1,6 +1,6 @@
-import { en } from "./en.js?v=19";
-import { es } from "./es.js?v=19";
-import { pt } from "./pt.js?v=19";
+import { en } from "./en.js?v=20";
+import { es } from "./es.js?v=20";
+import { pt } from "./pt.js?v=20";
 
 export const messages = Object.freeze({ pt, en, es });
 
