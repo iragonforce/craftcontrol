@@ -116,12 +116,9 @@ bin/check
 
 This is the only gate that must pass before requesting a merge.
 
-`bin/check-frontend` uses the local Node/npm installation when available. If
-they are absent, it runs the JavaScript syntax, i18n, interaction, and Jest
-checks in `node:22-alpine` through Docker. Do not report Node as a missing
-development dependency before running the gate; Docker is the supported
-fallback. The frontend `node_modules` directory is created or refreshed in
-the working tree just as it is for a local `npm ci`.
+`bin/check-frontend` runs syntax, i18n, interaction, and serial Jest coverage
+checks. Run `bin/check-frontend --help` for resumable phases and see the
+[manual](man/check-frontend.1) for installation and timeout behavior.
 
 ### Individual gates
 

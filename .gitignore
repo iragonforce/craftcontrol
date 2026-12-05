@@ -27,4 +27,5 @@ node_modules/
 test-results/
 apps/client/coverage/
 apps/client/junit.xml
+apps/client/.check-frontend-lock/
 apps/server/apps/server/minecraft_manager/

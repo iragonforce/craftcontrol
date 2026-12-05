@@ -1,0 +1,71 @@
+.TH CHECK-FRONTEND 1
+.SH NAME
+check-frontend \- validate the CraftControl frontend
+.SH SYNOPSIS
+.B bin/check-frontend
+.RI [ \-\-offline-only ]
+.RI [ install | static | test | coverage ]
+.br
+.B bin/check-frontend
+.RI [ \-\-offline-only ]
+.B targeted
+.IR TEST_PATH ...
+.SH DESCRIPTION
+The default gate installs dependencies from
+.IR apps/client/package-lock.json ,
+checks JavaScript syntax, translations, and DOM interactions, and runs
+the frontend Jest suite serially with coverage. The coverage report is
+checked separately for newly generated LCOV source and line records.
+Jest continues to write
+.I apps/client/coverage/lcov.info
+and
+.I apps/client/junit.xml
+for CI. Contract suites run through
+.BR bin/check-contracts-frontend .
+.PP
+Run a single phase to resume a failed check. The
+.B static
+phase runs without npm dependencies.
+.B targeted
+takes one or more exact paths relative to
+.IR apps/client .
+.B test
+runs the full suite serially with coverage disabled.
+.B coverage
+runs the same suite with coverage enabled and validates the report.
+.PP
+.B install
+uses offline
+.B npm ci
+first, with lifecycle scripts, audits and funding messages disabled. Only
+an explicit npm cache miss (ENOTCACHED) permits one network install, with
+npm fetch retries disabled.
+.B \-\-offline-only
+returns a failure on a cache miss. Local runs respect npm's configured
+cache. A completed lockfile install is reused across phases while its
+receipt and Jest executable match the checkout and Node platform.
+.SH DEADLINES
+Default limits are 60 seconds for the offline install, 120 for the optional
+network install, 90 for static checks, 120 for targeted tests, 180 for
+uninstrumented tests, 240 for the coverage run, and 15 for report validation.
+Set
+.B CRAFTCONTROL_FRONTEND_TIMEOUT_SECONDS
+to a positive integer to override each limit. A phase timeout terminates the
+subprocess group and exits with status 124. Other validation failures exit
+nonzero and identify the failed phase.
+.SH REQUIREMENTS
+Git, Bash and Node.js 18 or newer with npm. Without Node or npm on the
+host, the gate uses Docker and
+.B node:22-alpine
+with a container-local npm cache. Dependency files and CI reports are
+written to the mounted checkout. Invoke the gate from the repository or a
+subdirectory. Avoid running another installer in the same checkout during a
+check. If the wrapper is forcibly killed and leaves
+.IR apps/client/.check-frontend-lock ,
+remove the empty lock directory once no validation process is using it.
+.SH EXAMPLES
+.nf
+bin/check-frontend
+bin/check-frontend --offline-only coverage
+bin/check-frontend targeted tests/events.test.js
+.fi
