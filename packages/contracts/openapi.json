@@ -1110,6 +1110,54 @@
         }
       }
     },
+    "/api/backups": {
+      "get": {
+        "operationId": "listBackups",
+        "summary": "List coordinated backup sets (owner only)",
+        "tags": ["Backups"],
+        "security": [{"cookieAuth": []}],
+        "responses": {
+          "200": {
+            "description": "Sanitized recovery set inventory",
+            "content": {"application/json": {"schema": {
+              "type": "object",
+              "required": ["backups"],
+              "properties": {"backups": {"type": "array", "items": {
+                "type": "object",
+                "required": ["id"],
+                "properties": {
+                  "id": {"type": "string"},
+                  "created_at": {"type": "string"},
+                  "world": {"type": "string"},
+                  "format": {"type": "integer"},
+                  "invalid": {"type": "boolean"}
+                }
+              }}}
+            }}}
+          }
+        }
+      }
+    },
+    "/api/backups/{identifier}/verify": {
+      "get": {
+        "operationId": "verifyBackup",
+        "summary": "Verify a coordinated backup set (owner only)",
+        "tags": ["Backups"],
+        "security": [{"cookieAuth": []}],
+        "parameters": [{"name": "identifier", "in": "path", "required": true,
+          "schema": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{6}\\.[0-9]{6}Z$"}}],
+        "responses": {
+          "200": {"description": "Verified checksums and database integrity",
+            "content": {"application/json": {"schema": {"type": "object",
+              "required": ["ok", "id"],
+              "properties": {"ok": {"type": "boolean"}, "id": {"type": "string"}}
+            }}}},
+          "400": {"$ref": "#/components/responses/BadRequest"},
+          "404": {"description": "Backup not found"},
+          "422": {"description": "Backup verification failed"}
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "tags": [

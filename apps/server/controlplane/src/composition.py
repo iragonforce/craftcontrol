@@ -22,6 +22,7 @@ from .server import WorldService
 from .runtime import ReconciliationService
 from .operations import ServerOperationService, SQLiteOperationRepository
 from .audit import SQLiteAuditRepository, AuditService
+from .operations.backup import BackupService, docker_container_running
 
 
 def _docker_factory() -> object:
@@ -81,6 +82,10 @@ def compose_manager(
     )
     audit_repo = SQLiteAuditRepository(settings.database)
     audit = AuditService(audit_repo)
+    backups = BackupService(
+        settings.database, settings.project, settings.backup_root, bedrock,
+        lambda: docker_container_running(settings.container), audit_service=audit,
+    )
     operation_repo = SQLiteOperationRepository(settings.database)
     operation_service = ServerOperationService(
         operation_repository=operation_repo,
@@ -107,6 +112,7 @@ def compose_manager(
         reconciliation_service=reconciliation,
         operation_service=operation_service,
         audit_service=audit,
+        backup_service=backups,
     )
     if runtime is None:
         runtime = EventRuntime(

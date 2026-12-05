@@ -11,6 +11,7 @@ from ..server import WorldService
 from .reconciliation import ReconciliationService
 from ..operations import ServerOperationService
 from ..audit import AuditService
+from ..operations.backup import BackupService
 from ..core.sqlite import database_size_bytes, sqlite_diagnostics
 
 
@@ -37,6 +38,7 @@ class ManagerService:
         reconciliation_service: ReconciliationService | None = None,
         operation_service: ServerOperationService | None = None,
         audit_service: AuditService | None = None,
+        backup_service: BackupService | None = None,
     ) -> None:
         self.repository = repository
         self.files = files
@@ -77,6 +79,7 @@ class ManagerService:
         self.operation_service: ServerOperationService | None = operation_service
         # audit_service is optional; None disables durable audit records.
         self.audit_service: AuditService | None = audit_service
+        self.backup_service = backup_service
 
     def attach_runtime(self, runtime: RuntimeSupervisor) -> None:
         if self.runtime is not None:

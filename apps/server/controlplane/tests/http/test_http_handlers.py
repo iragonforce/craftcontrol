@@ -7,6 +7,7 @@ import pytest
 from flask import Flask
 
 from src.http.analytics import analytics_api
+from src.http.backups import backups_api
 from src.http.core import core_api
 from src.http.players import players_api
 from src.http.server import server_api
@@ -28,6 +29,7 @@ def _make_app(manager: MagicMock, *, auth_mode: str = "disabled") -> Flask:
     app.register_blueprint(players_api)
     app.register_blueprint(analytics_api)
     app.register_blueprint(telemetry_api)
+    app.register_blueprint(backups_api)
     return app
 
 
@@ -94,6 +96,46 @@ def test_health_returns_ok(client) -> None:
     assert resp.status_code == 200
     assert resp.get_json()["ok"] is True
 
+def test_backup_inventory_requires_owner(service: MagicMock) -> None:
+    assert_capability_required(service, "get", "/api/backups", "backup.manage")
+    assert_capability_required(service, "get", "/api/backups/20261204T131219.592974Z/verify", "backup.manage")
+    service.backup_service.list.assert_not_called()
+    service.backup_service.verify.assert_not_called()
+
+def test_backup_inventory_filters_manifest_fields(client, service: MagicMock) -> None:
+    service.backup_service.list.return_value = [{
+        "id": "20261204T131219.592974Z", "created_at": "2026-12-04T13:12:24+00:00",
+        "world": "Serega Craft", "format": 1, "path": "/private/backup", "secret": "hidden",
+    }]
+    response = client.get("/api/backups")
+    assert response.status_code == 200
+    assert response.get_json() == {"backups": [{
+        "id": "20261204T131219.592974Z", "created_at": "2026-12-04T13:12:24+00:00",
+        "world": "Serega Craft", "format": 1,
+    }]}
+
+def test_backup_verify_rejects_invalid_ids_without_access(client, service: MagicMock) -> None:
+    assert client.get("/api/backups/other/verify").status_code == 400
+    service.backup_service.verify.assert_not_called()
+
+def test_backup_verify_reports_only_status_and_id(client, service: MagicMock) -> None:
+    identifier = "20261204T131219.592974Z"
+    service.backup_service.verify.return_value = {"ok": True, "id": identifier, "manifest": {"secret": "hidden"}}
+    response = client.get(f"/api/backups/{identifier}/verify")
+    assert response.status_code == 200
+    assert response.get_json() == {"ok": True, "id": identifier}
+    service.backup_service.verify.assert_called_once_with(identifier)
+
+def test_backup_verify_reports_missing_and_corrupt_sets_without_paths(client, service: MagicMock) -> None:
+    identifier = "20261204T131219.592974Z"
+    service.backup_service.verify.side_effect = FileNotFoundError("/private/backup")
+    missing = client.get(f"/api/backups/{identifier}/verify")
+    assert missing.status_code == 404
+    assert "/private/backup" not in missing.get_data(as_text=True)
+    service.backup_service.verify.side_effect = ValueError("/private/backup corrupt")
+    corrupt = client.get(f"/api/backups/{identifier}/verify")
+    assert corrupt.status_code == 422
+    assert "/private/backup" not in corrupt.get_data(as_text=True)
 
 def test_diagnostics_returns_manager_data(client, service: MagicMock) -> None:
     service.diagnostics.return_value = {"telemetry": {"accepted": 1}, "broker": {}}

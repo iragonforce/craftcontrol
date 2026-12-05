@@ -67,6 +67,16 @@
       ]
     },
     {
+      "path": "/api/backups",
+      "methods": ["GET"],
+      "owner": "backend"
+    },
+    {
+      "path": "/api/backups/<identifier>/verify",
+      "methods": ["GET"],
+      "owner": "backend"
+    },
+    {
       "path": "/api/auth/access",
       "methods": [
         "GET"
