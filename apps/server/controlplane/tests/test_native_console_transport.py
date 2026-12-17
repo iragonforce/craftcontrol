@@ -80,6 +80,14 @@ class NativeConsoleTests(unittest.TestCase):
                 self.client.query_state()
         self.docker.close.assert_called_once()
 
+    @patch("src.server.console.time.sleep")
+    def test_targeted_timeout_returns_only_confirmed_values(self, _sleep):
+        from datetime import datetime
+        start = datetime.fromisoformat("2026-12-17T20:00:00+00:00").timestamp()
+        self.container.logs.return_value = b"2026-12-17T20:00:01Z [INFO] pvp = true\n"
+        with patch("src.server.console.time.time", return_value=start), patch("src.server.console.time.monotonic", side_effect=[0.0, 6.0]):
+            self.assertEqual(self.client.query_gamerules({"pvp", "spawnradius"}), {"pvp": "true"})
+
 
 if __name__ == "__main__":
     unittest.main()
