@@ -64,12 +64,10 @@ class NativeConsoleTests(unittest.TestCase):
             b"2026-12-17T20:00:02Z [INFO] There are 0/10 players online:\n",
             b"",
         ]
-        with patch("src.server.console.time.time", return_value=1797537600.0):
-            # Override start using the same fixed fixture timestamp.
-            from datetime import datetime
-            start = datetime.fromisoformat("2026-12-17T20:00:00+00:00").timestamp()
-            with patch("src.server.console.time.time", return_value=start):
-                values, players, online, maximum, _ = self.client.query_state()
+        from datetime import datetime
+        start = datetime.fromisoformat("2026-12-17T20:00:00+00:00").timestamp()
+        with patch("src.server.console.time.time", return_value=start):
+            values, players, online, maximum, _ = self.client.query_state()
         self.assertEqual(values, {"pvp": "true", "spawnradius": "1"})
         self.assertEqual((players, online, maximum), ([], 0, 10))
         self.docker.close.assert_called_once()
