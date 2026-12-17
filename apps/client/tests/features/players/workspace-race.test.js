@@ -2,6 +2,8 @@
 import { jest } from "@jest/globals";
 import { createPlayersWorkspace } from "../../../static/js/features/players/workspace.js";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
 
 function deferred() {
   let resolve, reject;
@@ -10,7 +12,7 @@ function deferred() {
 }
 
 function fixture() {
-  const html = readFileSync(new URL("../../../templates/index.html", import.meta.url), "utf8");
+  const html = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../templates/index.html"), "utf8");
   const parsed = new DOMParser().parseFromString(html, "text/html");
   document.body.replaceChildren();
   for (const id of ["tpl-players-screen", "tpl-player-overview-stat", "tpl-player-roster-row"]) {
