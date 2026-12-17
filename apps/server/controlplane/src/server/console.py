@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import logging
 import re
 import time
+from datetime import datetime
 from typing import Any, Callable
 
 
@@ -99,7 +101,25 @@ class BedrockClient:
             client.close()
 
     @staticmethod
+    def _uses_native_console(container: Any) -> bool:
+        # itzg's dedicated server wrapper owns a separate console FIFO when
+        # Docker stdin is closed. Do not silently write to an inactive socket.
+        attrs = getattr(container, "attrs", None)
+        return isinstance(attrs, dict) and attrs.get("Config", {}).get("OpenStdin") is False
+
+    @staticmethod
     def _write(container: Any, commands: str) -> None:
+        if BedrockClient._uses_native_console(container):
+            lines = [line for line in commands.splitlines() if line.strip()]
+            for index, line in enumerate(lines):
+                # Preserve Bedrock quoting (e.g. player names with spaces).
+                # No shell interpolation and no automatic retry of mutations.
+                result = container.exec_run(["send-command", line])
+                if result.exit_code != 0:
+                    raise RuntimeError(f"send-command failed (exit {result.exit_code})")
+                if index + 1 < len(lines):
+                    time.sleep(0.1)
+            return
         channel = container.attach_socket(params={"stdin": 1, "stream": 1, "stdout": 0, "stderr": 0})
         try:
             raw_socket = getattr(channel, "_sock", channel)
@@ -154,19 +174,80 @@ class BedrockClient:
             result[name.strip()] = xuid.strip()
         return result
 
+    @staticmethod
+    def _fresh_console_logs(container: Any, started: float) -> str:
+        # Docker's since filter has second granularity. Strip the Docker
+        # timestamp after excluding records from before this query.
+        raw = container.logs(since=int(started), timestamps=True).decode("utf-8", errors="replace")
+        fresh = []
+        for line in raw.splitlines():
+            stamp, separator, message = line.partition(" ")
+            if not separator:
+                continue
+            try:
+                observed = datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp()
+            except ValueError:
+                continue
+            if observed >= started:
+                fresh.append(message)
+        return "\n".join(fresh)
+
+    @staticmethod
+    def _native_gamerules(logs: str, rules: list[str]) -> dict[str, str]:
+        # Only accept actual console responses, not values embedded in
+        # telemetry JSON, error messages, or unrelated commands.
+        allowed = set(rules)
+        values = {}
+        for line in logs.splitlines():
+            match = re.fullmatch(r"(?:\[[^\]]*INFO\]\s*)?([a-z0-9_]+)\s*=\s*(true|false|-?\d+)\s*", line, re.IGNORECASE)
+            if match and match[1].lower() in allowed:
+                values[match[1].lower()] = match[2].lower()
+        return values
+
+    def _native_query(self, container: Any, rules: list[str], *, include_players: bool = False) -> tuple[dict[str, str], str]:
+        started = time.time()
+        commands = "".join(f"gamerule {rule}\n" for rule in rules)
+        if include_players:
+            commands += "list\n"
+        self._write(container, commands)
+        deadline = time.monotonic() + max(5.0, self.console_wait_seconds)
+        values: dict[str, str] = {}
+        while True:
+            logs = self._fresh_console_logs(container, started)
+            values.update(self._native_gamerules(logs, rules))
+            listed = not include_players or bool(re.search(r"There are\s+\d+/\d+\s+players online", logs, re.IGNORECASE))
+            if len(values) == len(rules) and listed:
+                return values, logs
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                # Never publish a misleading complete reconciliation or
+                # empty roster when the console response was incomplete.
+                missing = sorted(set(rules) - values.keys())
+                if not include_players:
+                    # Targeted reconciliation retries exceptions immediately.
+                    # Return confirmed values only to avoid a tight retry loop
+                    # for a missing or unsupported rule.
+                    logging.getLogger(__name__).warning("Incomplete targeted gamerule query: %s", missing)
+                    return values, logs
+                raise RuntimeError(f"Incomplete Bedrock console response: missing rules={missing}; player list received={listed}")
+            time.sleep(min(0.2, remaining))
+
     def query_state(self) -> tuple[dict[str, str], list[str], int, int, dict[str, str]]:
         client = self._docker_factory()
         try:
             container = client.containers.get(self.container_name)
-            since = int(time.time()) - 1
-            commands = "".join(f"gamerule {rule}\n" for rule in self.gamerules) + "list\n"
-            self._write(container, commands)
-            time.sleep(self.console_wait_seconds)
-            logs = container.logs(since=since, tail=250).decode("utf-8", errors="replace")
+            if self._uses_native_console(container):
+                gamerules, logs = self._native_query(container, self.gamerules, include_players=True)
+            else:
+                since = int(time.time()) - 1
+                commands = "".join(f"gamerule {rule}\n" for rule in self.gamerules) + "list\n"
+                self._write(container, commands)
+                time.sleep(self.console_wait_seconds)
+                logs = container.logs(since=since, tail=250).decode("utf-8", errors="replace")
+                gamerules = self.parse_gamerules(logs, self.gamerules)
             history = container.logs(tail=5000).decode("utf-8", errors="replace")
         finally:
             client.close()
-        gamerules = self.parse_gamerules(logs, self.gamerules)
         players, online, maximum = self.parse_players(logs, history)
         return gamerules, players, online, maximum, self.parse_xuids(history)
 
@@ -174,6 +255,9 @@ class BedrockClient:
         client = self._docker_factory()
         try:
             container = client.containers.get(self.container_name)
+            if self._uses_native_console(container):
+                values, _ = self._native_query(container, sorted(rules))
+                return values
             since = int(time.time()) - 1
             self._write(container, "".join(f"gamerule {rule}\n" for rule in sorted(rules)))
             time.sleep(self.console_wait_seconds)
