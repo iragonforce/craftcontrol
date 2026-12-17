@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import re
 import time
 from datetime import datetime
@@ -222,6 +223,12 @@ class BedrockClient:
                 # Never publish a misleading complete reconciliation or
                 # empty roster when the console response was incomplete.
                 missing = sorted(set(rules) - values.keys())
+                if not include_players:
+                    # Targeted reconciliation retries exceptions immediately.
+                    # Return confirmed values only to avoid a tight retry loop
+                    # for a missing or unsupported rule.
+                    logging.getLogger(__name__).warning("Incomplete targeted gamerule query: %s", missing)
+                    return values, logs
                 raise RuntimeError(f"Incomplete Bedrock console response: missing rules={missing}; player list received={listed}")
             time.sleep(min(0.2, remaining))
 
