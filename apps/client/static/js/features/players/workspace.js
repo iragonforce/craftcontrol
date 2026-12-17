@@ -21,15 +21,20 @@ return async function renderPlayersPanel() {
   content.insertAdjacentHTML("beforeend", settings.playerSettingsMarkup());
   settings.bindSegmentedControls();
   settings.bindSettingFields(["Jogadores"]);
+  // Capture this render before awaiting: an SSE refresh or navigation can
+  // replace the shared content while either request is in flight.
+  const container = content.querySelector(".loading-players");
+  const isCurrent = () => container && content.querySelector(".loading-players") === container;
   try {
     const result = await api("/api/players");
+    if (!isCurrent()) return;
     const list = result.players || [];
     let access = {};
     if (state.user?.role === "owner") {
       const accessResult = await api("/api/auth/access");
       access = Object.fromEntries((accessResult.players || []).map((item) => [item.name.toLocaleLowerCase(), item]));
     }
-    const container = content.querySelector(".loading-players");
+    if (!isCurrent()) return;
     if (!list.length) {
       container.textContent = t("noHistory");
       return;
@@ -51,7 +56,11 @@ return async function renderPlayersPanel() {
       updateList();
     });
     updateList();
-  } catch (error) { const loading = content.querySelector(".loading-players"); if (loading) loading.textContent = error.message; else toast(error.message, true); }
+  } catch (error) {
+    // Ignore errors from obsolete requests, but keep reporting active errors.
+    if (isCurrent()) container.textContent = error.message;
+    else if (container && content.querySelector(".player-management-list") === container) toast(error.message, true);
+  }
 }
 
 function renderPlayerOverview(list) {
